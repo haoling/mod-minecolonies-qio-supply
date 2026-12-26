@@ -18,6 +18,7 @@ import java.util.Optional;
 import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.lib.frequency.FrequencyManager;
 import mekanism.common.lib.frequency.FrequencyType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.apache.logging.log4j.LogManager;
@@ -40,10 +41,10 @@ public final class Supplier {
     }
 
     /** 全コロニーを 1 回走査して、満たせた依頼の数を返す。 */
-    public static int supplyAll(List<String> report) {
+    public static int supplyAll(List<Component> report) {
         QIOFrequency frequency = findFrequency();
         if (frequency == null) {
-            report.add("QIO の周波数が見つかりません（/qiosupply frequency で選んでください）");
+            report.add(Component.literal("QIO の周波数が見つかりません（/qiosupply frequency で選んでください）"));
             return 0;
         }
         int done = 0;
@@ -70,7 +71,7 @@ public final class Supplier {
             IRequestManager manager,
             IToken<?> token,
             QIOFrequency frequency,
-            List<String> report) {
+            List<Component> report) {
         IRequest<?> request;
         try {
             request = manager.getRequestForToken(token);
@@ -82,36 +83,39 @@ public final class Supplier {
         }
         final String label = request.getShortDisplayString().getString();
         if (!(request.getRequest() instanceof IDeliverable deliverable)) {
-            report.add("[見送り] " + label + " : アイテムの依頼ではない");
+            report.add(Component.literal("[見送り] " + label + " : アイテムの依頼ではない"));
             return false;
         }
         if (!(request.getRequester() instanceof BuildingBasedRequester requester)) {
-            report.add("[見送り] " + label + " : 依頼元が建物ではない");
+            report.add(Component.literal("[見送り] " + label + " : 依頼元が建物ではない"));
             return false;
         }
         Optional<?> building = requester.getBuilding(manager, token);
         if (building.isEmpty() || !(building.get() instanceof AbstractBuilding hut)) {
-            report.add("[見送り] " + label + " : 建物が取れない");
+            report.add(Component.literal("[見送り] " + label + " : 建物が取れない"));
             return false;
         }
         Optional<ICitizenData> citizenData = hut.getCitizenForRequest(token);
         // 住民の依頼は住民の持ち物へ、建物の依頼は建物のチェストへ渡す。
         IItemHandler target = null;
         String targetName;
+        Component targetLabel;
         if (citizenData.isPresent()) {
             Optional<AbstractEntityCitizen> citizen = citizenData.get().getEntity();
             if (citizen.isEmpty()) {
-                report.add("[見送り] " + label + " : 住民がロードされていない");
+                report.add(Component.literal("[見送り] " + label + " : 住民がロードされていない"));
                 return false;
             }
             target = citizen.get().getInventoryCitizen();
             targetName = citizenData.get().getName();
+            targetLabel = Component.literal(targetName);
         } else {
             if (hut.getTileEntity() == null) {
-                report.add("[見送り] " + label + " : 建物のチェストが取れない");
+                report.add(Component.literal("[見送り] " + label + " : 建物のチェストが取れない"));
                 return false;
             }
             targetName = hut.getBuildingDisplayName();
+            targetLabel = Component.translatable(targetName);
         }
 
         int wanted = deliverable.getCount();
@@ -161,9 +165,9 @@ public final class Supplier {
                     LOG.info("依頼はすでに完了していた: {}", label);
                 }
                 report.add(
-                        targetName + " に "
+                        Component.empty().append(targetLabel).append(" に "
                                 + candidate.getHoverName().getString() + " ×" + delivered
-                                + " を渡した");
+                                + " を渡した"));
                 LOG.info(
                         "supplied {} x{} to {} (colony {})",
                         candidate.getHoverName().getString(),
@@ -174,9 +178,9 @@ public final class Supplier {
             }
         }
         if (!anyStocked) {
-            report.add("[見送り] " + label + " : QIO に在庫がない（または最小数に足りない）");
+            report.add(Component.literal("[見送り] " + label + " : QIO に在庫がない（または最小数に足りない）"));
         } else {
-            report.add("[見送り] " + label + " : 取り出せたが、渡せなかった");
+            report.add(Component.literal("[見送り] " + label + " : 取り出せたが、渡せなかった"));
         }
         return false;
     }

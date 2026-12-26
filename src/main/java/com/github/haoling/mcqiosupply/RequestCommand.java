@@ -83,10 +83,10 @@ public final class RequestCommand {
 
     private static int supply(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack src = ctx.getSource();
-        java.util.List<String> report = new java.util.ArrayList<>();
+        java.util.List<Component> report = new java.util.ArrayList<>();
         int done = Supplier.supplyAll(report);
-        for (String line : report) {
-            src.sendSuccess(() -> Component.literal(line), false);
+        for (Component line : report) {
+            src.sendSuccess(() -> line, false);
         }
         src.sendSuccess(() -> Component.literal("満たした依頼: " + done + " 件"), false);
         return done;
