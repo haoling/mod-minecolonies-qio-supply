@@ -14,7 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * 第一版: 「プレイヤー待ち」になっている MineColonies の依頼を、チャットに一覧で出す。
+ * 第一版: 「再試行中」と「プレイヤー待ち」になっている MineColonies の依頼を、チャットに一覧で出す。
  * 使い方: /qiosupply requests
  */
 public final class RequestCommand {
@@ -36,7 +36,11 @@ public final class RequestCommand {
             IRequestManager manager = colony.getRequestManager();
             src.sendSuccess(
                     () -> Component.literal("コロニー: " + colony.getName()), false);
-            for (IToken<?> token : manager.getPlayerResolver().getAllAssignedRequests()) {
+            java.util.List<IToken<?>> tokens = new java.util.ArrayList<>();
+            // 新しい依頼は、まず「再試行」の解決役が約3分ほど持ち、そのあとプレイヤー待ちに回る。両方を出す。
+            tokens.addAll(manager.getRetryingRequestResolver().getAllAssignedRequests());
+            tokens.addAll(manager.getPlayerResolver().getAllAssignedRequests());
+            for (IToken<?> token : tokens) {
                 IRequest<?> request;
                 try {
                     request = manager.getRequestForToken(token);
@@ -61,7 +65,7 @@ public final class RequestCommand {
             }
         }
         final int count = total;
-        src.sendSuccess(() -> Component.literal("プレイヤー待ちの依頼: " + count + " 件"), false);
+        src.sendSuccess(() -> Component.literal("未解決の依頼（再試行中とプレイヤー待ち）: " + count + " 件"), false);
         return count;
     }
 }
