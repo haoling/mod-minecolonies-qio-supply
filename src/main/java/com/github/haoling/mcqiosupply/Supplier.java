@@ -8,6 +8,7 @@ import com.minecolonies.api.colony.requestsystem.request.IRequest;
 import com.minecolonies.api.colony.requestsystem.requestable.IDeliverable;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
+import com.minecolonies.api.util.IItemHandlerCapProvider;
 import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.core.colony.buildings.AbstractBuilding;
 import com.minecolonies.core.colony.requestsystem.requesters.BuildingBasedRequester;
@@ -18,6 +19,7 @@ import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.lib.frequency.FrequencyManager;
 import mekanism.common.lib.frequency.FrequencyType;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -75,27 +77,46 @@ public final class Supplier {
         } catch (IllegalArgumentException e) {
             return false;
         }
-        if (request == null || !(request.getRequest() instanceof IDeliverable deliverable)) {
+        if (request == null) {
+            return false;
+        }
+        final String label = request.getShortDisplayString().getString();
+        if (!(request.getRequest() instanceof IDeliverable deliverable)) {
+            report.add("[見送り] " + label + " : アイテムの依頼ではない");
             return false;
         }
         if (!(request.getRequester() instanceof BuildingBasedRequester requester)) {
+            report.add("[見送り] " + label + " : 依頼元が建物ではない");
             return false;
         }
         Optional<?> building = requester.getBuilding(manager, token);
         if (building.isEmpty() || !(building.get() instanceof AbstractBuilding hut)) {
+            report.add("[見送り] " + label + " : 建物が取れない");
             return false;
         }
         Optional<ICitizenData> citizenData = hut.getCitizenForRequest(token);
-        if (citizenData.isEmpty()) {
-            return false;
-        }
-        Optional<AbstractEntityCitizen> citizen = citizenData.get().getEntity();
-        if (citizen.isEmpty()) {
-            return false; // 住民がいまロードされていない
+        // 住民の依頼は住民の持ち物へ、建物の依頼は建物のチェストへ渡す。
+        IItemHandler target = null;
+        String targetName;
+        if (citizenData.isPresent()) {
+            Optional<AbstractEntityCitizen> citizen = citizenData.get().getEntity();
+            if (citizen.isEmpty()) {
+                report.add("[見送り] " + label + " : 住民がロードされていない");
+                return false;
+            }
+            target = citizen.get().getInventoryCitizen();
+            targetName = citizenData.get().getName();
+        } else {
+            if (hut.getTileEntity() == null) {
+                report.add("[見送り] " + label + " : 建物のチェストが取れない");
+                return false;
+            }
+            targetName = hut.getBuildingDisplayName();
         }
 
         int wanted = deliverable.getCount();
         int minimum = Math.max(1, deliverable.getMinimumCount());
+        boolean anyStocked = false;
         for (ItemStack candidate : request.getDisplayStacks()) {
             if (candidate.isEmpty() || !deliverable.matches(candidate)) {
                 continue;
@@ -104,6 +125,7 @@ public final class Supplier {
             if (stored < minimum) {
                 continue;
             }
+            anyStocked = true;
             int target = (int) Math.min(wanted, stored);
             int delivered = 0;
             while (delivered < target) {
@@ -113,8 +135,10 @@ public final class Supplier {
                     break;
                 }
                 ItemStack rest =
-                        InventoryUtils.addItemStackToItemHandlerWithResult(
-                                citizen.get().getInventoryCitizen(), taken);
+                        target != null
+                                ? InventoryUtils.addItemStackToItemHandlerWithResult(target, taken)
+                                : InventoryUtils.addItemStackToProviderWithResult(
+                                        IItemHandlerCapProvider.wrap(hut.getTileEntity()), taken);
                 int put = taken.getCount() - (rest == null ? 0 : rest.getCount());
                 delivered += put;
                 if (rest != null && !rest.isEmpty()) {
@@ -125,17 +149,22 @@ public final class Supplier {
             if (delivered >= minimum) {
                 manager.overruleRequest(token, candidate.copyWithCount(delivered));
                 report.add(
-                        citizenData.get().getName() + " に "
+                        targetName + " に "
                                 + candidate.getHoverName().getString() + " ×" + delivered
                                 + " を渡した");
                 LOG.info(
                         "supplied {} x{} to {} (colony {})",
                         candidate.getHoverName().getString(),
                         delivered,
-                        citizenData.get().getName(),
+                        targetName,
                         colony.getName());
                 return true;
             }
+        }
+        if (!anyStocked) {
+            report.add("[見送り] " + label + " : QIO に在庫がない（または最小数に足りない）");
+        } else {
+            report.add("[見送り] " + label + " : 取り出せたが、渡せなかった");
         }
         return false;
     }
