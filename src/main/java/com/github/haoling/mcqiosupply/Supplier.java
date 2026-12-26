@@ -42,6 +42,11 @@ public final class Supplier {
 
     /** 全コロニーを 1 回走査して、満たせた依頼の数を返す。 */
     public static int supplyAll(List<Component> report) {
+        return supplyAll(report, false);
+    }
+
+    /** notifyOwners が true なら、渡した・作った知らせを、各コロニーのオーナーと役員に送る（見送りは送らない）。 */
+    public static int supplyAll(List<Component> report, boolean notifyOwners) {
         QIOFrequency frequency = findFrequency();
         if (frequency == null) {
             report.add(Component.literal("QIO の周波数が見つかりません（/qiosupply frequency で選んでください）"));
@@ -53,13 +58,26 @@ public final class Supplier {
             List<IToken<?>> tokens = new ArrayList<>();
             tokens.addAll(manager.getRetryingRequestResolver().getAllAssignedRequests());
             tokens.addAll(manager.getPlayerResolver().getAllAssignedRequests());
+            List<Component> mine = new ArrayList<>();
             for (IToken<?> token : tokens) {
                 try {
-                    if (supplyOne(colony, manager, token, frequency, report)) {
+                    if (supplyOne(colony, manager, token, frequency, mine)) {
                         done++;
                     }
                 } catch (RuntimeException e) {
                     LOG.warn("依頼の供給で例外", e);
+                }
+            }
+            report.addAll(mine);
+            if (notifyOwners) {
+                for (Component line : mine) {
+                    if (line.getString().startsWith("[見送り]")) {
+                        continue;
+                    }
+                    for (net.minecraft.world.entity.player.Player player :
+                            colony.getMessagePlayerEntities()) {
+                        player.sendSystemMessage(line);
+                    }
                 }
             }
         }
