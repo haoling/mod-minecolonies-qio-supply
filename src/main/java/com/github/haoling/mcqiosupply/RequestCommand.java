@@ -26,7 +26,19 @@ public final class RequestCommand {
                 .register(
                         Commands.literal("qiosupply")
                                 .requires(s -> s.hasPermission(2))
-                                .then(Commands.literal("requests").executes(RequestCommand::list)));
+                                .then(Commands.literal("requests").executes(RequestCommand::list))
+                                .then(Commands.literal("supply").executes(RequestCommand::supply)));
+    }
+
+    private static int supply(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack src = ctx.getSource();
+        java.util.List<String> report = new java.util.ArrayList<>();
+        int done = Supplier.supplyAll(report);
+        for (String line : report) {
+            src.sendSuccess(() -> Component.literal(line), false);
+        }
+        src.sendSuccess(() -> Component.literal("満たした依頼: " + done + " 件"), false);
+        return done;
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {
