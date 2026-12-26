@@ -126,6 +126,21 @@ public final class Supplier {
                 continue;
             }
             long stored = frequency.getStored(candidate);
+            if (stored < Math.min(wanted, minimum) || stored < minimum) {
+                if (Config.AUTO_CRAFT.get()) {
+                    int want = Math.min(wanted, Config.MAX_CRAFT_PER_REQUEST.get());
+                    int made =
+                            Crafter.craftInto(
+                                    frequency, colony.getWorld(), candidate, (int) (want - stored));
+                    if (made > 0) {
+                        report.add(
+                                Component.literal(
+                                        "[クラフト] " + candidate.getHoverName().getString()
+                                                + " ×" + made + " を QIO の材料から作った"));
+                        stored = frequency.getStored(candidate);
+                    }
+                }
+            }
             if (stored < minimum) {
                 continue;
             }

@@ -7,6 +7,8 @@ public final class Config {
     public static final ModConfigSpec.ConfigValue<String> FREQUENCY;
     public static final ModConfigSpec.BooleanValue AUTO_SUPPLY;
     public static final ModConfigSpec.IntValue INTERVAL_SECONDS;
+    public static final ModConfigSpec.BooleanValue AUTO_CRAFT;
+    public static final ModConfigSpec.IntValue MAX_CRAFT_PER_REQUEST;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -18,6 +20,12 @@ public final class Config {
                         .define("autoSupply", false);
         INTERVAL_SECONDS =
                 b.comment("自動供給の間隔（秒）。").defineInRange("intervalSeconds", 10, 1, 3600);
+        AUTO_CRAFT =
+                b.comment("true にすると、QIO に無い品物を、QIO の材料から作業台のレシピで作って渡す（1 段階だけ。材料は実際に減る）。")
+                        .define("autoCraft", false);
+        MAX_CRAFT_PER_REQUEST =
+                b.comment("1 つの依頼に対して、1 回に作る最大の個数。")
+                        .defineInRange("maxCraftPerRequest", 64, 1, 2048);
         SPEC = b.build();
     }
 
