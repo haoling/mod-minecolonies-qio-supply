@@ -9,3 +9,7 @@ MineColonies の「プレイヤー待ち」の依頼を、Mekanism の QIO か�
 
 ## ビルド
 依存 mod の jar を `libs/` に置く（MineColonies、Structurize、BlockUI、Domum Ornamentum、Mekanism）。`gradlew build`。
+
+## ライセンス
+
+この mod のコードは MIT ライセンスです（LICENSE を参照）。ただし、実行時に必要な MineColonies（GPLv3）、LittleMaidModelLoader（非営利のみ）、Mekanism などの mod には、それぞれのライセンスが別にあります。
