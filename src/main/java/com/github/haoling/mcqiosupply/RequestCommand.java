@@ -124,8 +124,23 @@ public final class RequestCommand {
                 }
                 final Component who = request.getRequester().getRequesterDisplayName(manager, request);
                 final String line =
-                        "  " + request.getShortDisplayString().getString() + " [" + items + "] → " + Supplier.diagnose(request, freq);
-                src.sendSuccess(() -> Component.empty().append(who).append(line), false);
+                        "  " + request.getShortDisplayString().getString() + " [" + items + "] → ";
+                final String diag = Supplier.diagnose(request, freq);
+                final net.minecraft.ChatFormatting color =
+                        diag.contains("QIO にある")
+                                ? net.minecraft.ChatFormatting.GREEN
+                                : diag.contains("作る")
+                                        ? net.minecraft.ChatFormatting.YELLOW
+                                        : diag.contains("手動")
+                                                ? net.minecraft.ChatFormatting.GRAY
+                                                : net.minecraft.ChatFormatting.RED;
+                src.sendSuccess(
+                        () ->
+                                Component.empty()
+                                        .append(who)
+                                        .append(line)
+                                        .append(Component.literal(diag).withStyle(color)),
+                        false);
             }
         }
         final int count = total;
