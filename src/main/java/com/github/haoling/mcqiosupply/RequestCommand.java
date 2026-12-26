@@ -1,0 +1,67 @@
+package com.github.haoling.mcqiosupply;
+
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.IColonyManager;
+import com.minecolonies.api.colony.requestsystem.manager.IRequestManager;
+import com.minecolonies.api.colony.requestsystem.request.IRequest;
+import com.minecolonies.api.colony.requestsystem.token.IToken;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * 第一版: 「プレイヤー待ち」になっている MineColonies の依頼を、チャットに一覧で出す。
+ * 使い方: /qiosupply requests
+ */
+public final class RequestCommand {
+    private RequestCommand() {}
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher()
+                .register(
+                        Commands.literal("qiosupply")
+                                .requires(s -> s.hasPermission(2))
+                                .then(Commands.literal("requests").executes(RequestCommand::list)));
+    }
+
+    private static int list(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack src = ctx.getSource();
+        int total = 0;
+        for (IColony colony : IColonyManager.getInstance().getColonies(src.getLevel())) {
+            IRequestManager manager = colony.getRequestManager();
+            src.sendSuccess(
+                    () -> Component.literal("コロニー: " + colony.getName()), false);
+            for (IToken<?> token : manager.getPlayerResolver().getAllAssignedRequests()) {
+                IRequest<?> request;
+                try {
+                    request = manager.getRequestForToken(token);
+                } catch (IllegalArgumentException e) {
+                    continue;
+                }
+                if (request == null) {
+                    continue;
+                }
+                total++;
+                StringBuilder items = new StringBuilder();
+                for (ItemStack stack : request.getDisplayStacks()) {
+                    if (items.length() > 0) {
+                        items.append(", ");
+                    }
+                    items.append(stack.getHoverName().getString());
+                }
+                final Component who = request.getRequester().getRequesterDisplayName(manager, request);
+                final String line =
+                        "  " + request.getShortDisplayString().getString() + " [" + items + "]";
+                src.sendSuccess(() -> Component.empty().append(who).append(line), false);
+            }
+        }
+        final int count = total;
+        src.sendSuccess(() -> Component.literal("プレイヤー待ちの依頼: " + count + " 件"), false);
+        return count;
+    }
+}
