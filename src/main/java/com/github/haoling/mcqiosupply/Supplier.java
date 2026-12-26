@@ -14,8 +14,6 @@ import com.minecolonies.core.colony.requestsystem.requesters.BuildingBasedReques
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
-import mekanism.api.security.SecurityMode;
 import mekanism.common.content.qio.QIOFrequency;
 import mekanism.common.lib.frequency.FrequencyManager;
 import mekanism.common.lib.frequency.FrequencyType;
@@ -35,28 +33,7 @@ public final class Supplier {
         if (name == null || name.isBlank()) {
             return null;
         }
-        SecurityMode mode;
-        try {
-            mode = SecurityMode.valueOf(Config.SECURITY.get().trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            LOG.warn("security の値が不正: {}", Config.SECURITY.get());
-            return null;
-        }
-        UUID owner = null;
-        String ownerText = Config.OWNER_UUID.get();
-        if (ownerText != null && !ownerText.isBlank()) {
-            try {
-                owner = UUID.fromString(ownerText.trim());
-            } catch (IllegalArgumentException e) {
-                LOG.warn("ownerUuid の値が不正: {}", ownerText);
-                return null;
-            }
-        }
-        if (mode != SecurityMode.PUBLIC && owner == null) {
-            LOG.warn("PRIVATE / TRUSTED には ownerUuid が必要");
-            return null;
-        }
-        FrequencyManager<QIOFrequency> manager = FrequencyType.QIO.getManager(owner, mode);
+        FrequencyManager<QIOFrequency> manager = FrequencyType.QIO.getManagerWrapper().getPublicManager();
         return manager == null ? null : manager.getFrequency(name);
     }
 
@@ -64,7 +41,7 @@ public final class Supplier {
     public static int supplyAll(List<String> report) {
         QIOFrequency frequency = findFrequency();
         if (frequency == null) {
-            report.add("QIO の周波数が見つかりません（設定の frequency / security / ownerUuid を確認）");
+            report.add("QIO の周波数が見つかりません（/qiosupply frequency で選んでください）");
             return 0;
         }
         int done = 0;

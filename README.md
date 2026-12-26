@@ -2,7 +2,7 @@
 
 MineColonies の「プレイヤー待ち」の依頼を、Mekanism の QIO から自動で満たす mod（NeoForge 1.21.1）。
 
-## 段階
+## 段階（公開の QIO 周波数だけに対応。`/qiosupply frequency` で一覧から選ぶ）
 1. （この版）`/qiosupply requests` で、プレイヤー待ちの依頼を一覧に出す。読み取りだけ。
 2. 依頼のアイテムが QIO にあれば、取り出して満たす。
 3. 供給元の QIO 周波数や、対象の建物を、設定で選べるようにする。

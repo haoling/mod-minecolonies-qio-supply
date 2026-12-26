@@ -8,6 +8,9 @@ import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import mekanism.common.content.qio.QIOFrequency;
+import mekanism.common.lib.frequency.FrequencyType;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,7 +30,55 @@ public final class RequestCommand {
                         Commands.literal("qiosupply")
                                 .requires(s -> s.hasPermission(2))
                                 .then(Commands.literal("requests").executes(RequestCommand::list))
-                                .then(Commands.literal("supply").executes(RequestCommand::supply)));
+                                .then(Commands.literal("supply").executes(RequestCommand::supply))
+                                .then(
+                                        Commands.literal("frequency")
+                                                .executes(RequestCommand::listFrequencies)
+                                                .then(
+                                                        Commands.argument(
+                                                                        "name",
+                                                                        com.mojang.brigadier.arguments.StringArgumentType
+                                                                                .greedyString())
+                                                                .executes(RequestCommand::setFrequency))));
+    }
+
+    /** 公開の QIO 周波数を一覧にして、クリックで選べるようにする。 */
+    private static int listFrequencies(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack src = ctx.getSource();
+        String current = Config.FREQUENCY.get();
+        int n = 0;
+        for (QIOFrequency f :
+                FrequencyType.QIO.getManagerWrapper().getPublicManager().getFrequencies()) {
+            n++;
+            String name = String.valueOf(f.getName());
+            boolean selected = name.equals(current);
+            Component line =
+                    Component.literal((selected ? "★ " : "  ") + name + "  (アイテム "
+                                    + f.getTotalItemCount() + " 個)  ")
+                            .append(
+                                    Component.literal("[選ぶ]")
+                                            .withStyle(
+                                                    s ->
+                                                            s.withClickEvent(
+                                                                    new ClickEvent(
+                                                                            ClickEvent.Action.RUN_COMMAND,
+                                                                            "/qiosupply frequency " + name))));
+            src.sendSuccess(() -> line, false);
+        }
+        final int count = n;
+        src.sendSuccess(
+                () -> Component.literal("公開の QIO 周波数: " + count + " 件。今の設定: " + (current.isBlank() ? "（未設定）" : current)),
+                false);
+        return n;
+    }
+
+    private static int setFrequency(CommandContext<CommandSourceStack> ctx) {
+        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name").trim();
+        Config.FREQUENCY.set(name);
+        Config.SPEC.save();
+        ctx.getSource()
+                .sendSuccess(() -> Component.literal("供給元の周波数を「" + name + "」にしました"), true);
+        return 1;
     }
 
     private static int supply(CommandContext<CommandSourceStack> ctx) {
