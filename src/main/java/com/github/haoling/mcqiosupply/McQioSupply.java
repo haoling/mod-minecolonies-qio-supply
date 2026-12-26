@@ -30,6 +30,19 @@ public class McQioSupply {
             return;
         }
         ticks = 0;
-        Supplier.supplyAll(new ArrayList<>());
+        java.util.List<net.minecraft.network.chat.Component> report = new ArrayList<>();
+        Supplier.supplyAll(report);
+        // 渡した・作った、という知らせだけ、オペレーターのチャットに出す（見送りの理由は出さない）。
+        for (net.minecraft.network.chat.Component line : report) {
+            if (line.getString().startsWith("[見送り]")) {
+                continue;
+            }
+            for (net.minecraft.server.level.ServerPlayer player :
+                    event.getServer().getPlayerList().getPlayers()) {
+                if (player.hasPermissions(2)) {
+                    player.sendSystemMessage(line);
+                }
+            }
+        }
     }
 }
