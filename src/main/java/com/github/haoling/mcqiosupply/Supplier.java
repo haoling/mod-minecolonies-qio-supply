@@ -126,10 +126,10 @@ public final class Supplier {
                 continue;
             }
             anyStocked = true;
-            int target = (int) Math.min(wanted, stored);
+            int amount = (int) Math.min(wanted, stored);
             int delivered = 0;
-            while (delivered < target) {
-                int chunk = Math.min(target - delivered, candidate.getMaxStackSize());
+            while (delivered < amount) {
+                int chunk = Math.min(amount - delivered, candidate.getMaxStackSize());
                 ItemStack taken = frequency.removeItem(candidate, chunk);
                 if (taken.isEmpty()) {
                     break;
