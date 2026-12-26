@@ -95,6 +95,7 @@ public final class RequestCommand {
     private static int list(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack src = ctx.getSource();
         int total = 0;
+        final QIOFrequency freq = Supplier.findFrequency();
         for (IColony colony : IColonyManager.getInstance().getColonies(src.getLevel())) {
             IRequestManager manager = colony.getRequestManager();
             src.sendSuccess(
@@ -123,7 +124,7 @@ public final class RequestCommand {
                 }
                 final Component who = request.getRequester().getRequesterDisplayName(manager, request);
                 final String line =
-                        "  " + request.getShortDisplayString().getString() + " [" + items + "]";
+                        "  " + request.getShortDisplayString().getString() + " [" + items + "] → " + Supplier.diagnose(request, freq);
                 src.sendSuccess(() -> Component.empty().append(who).append(line), false);
             }
         }

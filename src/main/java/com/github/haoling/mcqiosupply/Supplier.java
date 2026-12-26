@@ -84,6 +84,30 @@ public final class Supplier {
         return done;
     }
 
+    /** /qiosupply requests 用に、この依頼が自動で満たせそうかを、短い文で返す（何も変えない）。 */
+    public static String diagnose(IRequest<?> request, QIOFrequency frequency) {
+        if (!(request.getRequest() instanceof IDeliverable deliverable)) {
+            return "手動（アイテムの依頼ではない）";
+        }
+        String kind =
+                request.getRequest() instanceof com.minecolonies.api.colony.requestsystem.requestable.Tool
+                        ? "道具: "
+                        : "";
+        if (frequency == null) {
+            return kind + "周波数が未設定";
+        }
+        for (ItemStack candidate : request.getDisplayStacks()) {
+            if (!deliverable.matches(candidate)) {
+                continue;
+            }
+            if (frequency.getStored(candidate) >= deliverable.getMinimumCount()) {
+                return kind + "QIO にある";
+            }
+        }
+        return kind
+                + (Config.AUTO_CRAFT.get() ? "QIO に無い（材料があれば作る）" : "QIO に無い");
+    }
+
     private static boolean supplyOne(
             IColony colony,
             IRequestManager manager,
