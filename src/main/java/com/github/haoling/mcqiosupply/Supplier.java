@@ -146,8 +146,20 @@ public final class Supplier {
                     break;
                 }
             }
+            LOG.info(
+                    "QIO から {} ×{} を取り出して {} に入れた（依頼: {}）",
+                    candidate.getHoverName().getString(),
+                    delivered,
+                    targetName,
+                    label);
             if (delivered >= minimum) {
-                manager.overruleRequest(token, candidate.copyWithCount(delivered));
+                // 建物に入れた時点で、MineColonies が自分で依頼を完了にすることがある。
+                // その場合 overruleRequest は例外になるが、アイテムはすでに渡せているので、成功として数える。
+                try {
+                    manager.overruleRequest(token, candidate.copyWithCount(delivered));
+                } catch (IllegalArgumentException e) {
+                    LOG.info("依頼はすでに完了していた: {}", label);
+                }
                 report.add(
                         targetName + " に "
                                 + candidate.getHoverName().getString() + " ×" + delivered
