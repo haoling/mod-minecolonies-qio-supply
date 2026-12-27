@@ -9,7 +9,6 @@ import com.minecolonies.api.colony.requestsystem.requestable.IDeliverable;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.api.util.IItemHandlerCapProvider;
-import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.core.colony.buildings.AbstractBuilding;
 import com.minecolonies.core.colony.requestsystem.requesters.BuildingBasedRequester;
 import java.util.ArrayList;
@@ -205,9 +204,8 @@ public final class Supplier {
                 }
                 ItemStack rest =
                         target != null
-                                ? InventoryUtils.addItemStackToItemHandlerWithResult(target, taken)
-                                : InventoryUtils.addItemStackToProviderWithResult(
-                                        IItemHandlerCapProvider.wrap(hut.getTileEntity()), taken);
+                                ? insertInto(target, taken)
+                                : insertInto(IItemHandlerCapProvider.wrap(hut.getTileEntity()), taken);
                 int put = taken.getCount() - (rest == null ? 0 : rest.getCount());
                 delivered += put;
                 if (rest != null && !rest.isEmpty()) {
@@ -250,5 +248,40 @@ public final class Supplier {
             report.add(Component.literal("[見送り] ").append(label).append(" : 取り出せたが、渡せなかった"));
         }
         return false;
+    }
+
+    /**
+     * IItemHandler に入るだけ入れて、入りきらなかった残りを返す。
+     * MineColonies の InventoryUtils は版によって無くなる（1.1.1457 で消えた）ので、使わない。
+     */
+    private static ItemStack insertInto(net.neoforged.neoforge.items.IItemHandler handler, ItemStack stack) {
+        ItemStack rest = stack;
+        for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
+            rest = handler.insertItem(slot, rest, false);
+        }
+        return rest;
+    }
+
+    /** 小屋など、向きごとに別の IItemHandler を持つものへ入れる。向きなしを先にし、同じものは重ねて試さない。 */
+    private static ItemStack insertInto(IItemHandlerCapProvider provider, ItemStack stack) {
+        java.util.Set<net.neoforged.neoforge.items.IItemHandler> handlers = new java.util.LinkedHashSet<>();
+        net.neoforged.neoforge.items.IItemHandler any = provider.getItemHandlerCap();
+        if (any != null) {
+            handlers.add(any);
+        }
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            net.neoforged.neoforge.items.IItemHandler h = provider.getItemHandlerCap(side);
+            if (h != null) {
+                handlers.add(h);
+            }
+        }
+        ItemStack rest = stack;
+        for (net.neoforged.neoforge.items.IItemHandler h : handlers) {
+            if (rest.isEmpty()) {
+                break;
+            }
+            rest = insertInto(h, rest);
+        }
+        return rest;
     }
 }
