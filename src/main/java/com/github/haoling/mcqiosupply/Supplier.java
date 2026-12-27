@@ -123,18 +123,18 @@ public final class Supplier {
         if (request == null) {
             return false;
         }
-        final String label = request.getShortDisplayString().getString();
+        final Component label = request.getShortDisplayString();
         if (!(request.getRequest() instanceof IDeliverable deliverable)) {
-            report.add(Component.literal("[見送り] " + label + " : アイテムの依頼ではない"));
+            report.add(Component.literal("[見送り] ").append(label).append(" : アイテムの依頼ではない"));
             return false;
         }
         if (!(request.getRequester() instanceof BuildingBasedRequester requester)) {
-            report.add(Component.literal("[見送り] " + label + " : 依頼元が建物ではない"));
+            report.add(Component.literal("[見送り] ").append(label).append(" : 依頼元が建物ではない"));
             return false;
         }
         Optional<?> building = requester.getBuilding(manager, token);
         if (building.isEmpty() || !(building.get() instanceof AbstractBuilding hut)) {
-            report.add(Component.literal("[見送り] " + label + " : 建物が取れない"));
+            report.add(Component.literal("[見送り] ").append(label).append(" : 建物が取れない"));
             return false;
         }
         Optional<ICitizenData> citizenData = hut.getCitizenForRequest(token);
@@ -145,7 +145,7 @@ public final class Supplier {
         if (citizenData.isPresent()) {
             Optional<AbstractEntityCitizen> citizen = citizenData.get().getEntity();
             if (citizen.isEmpty()) {
-                report.add(Component.literal("[見送り] " + label + " : 住民がロードされていない"));
+                report.add(Component.literal("[見送り] ").append(label).append(" : 住民がロードされていない"));
                 return false;
             }
             target = citizen.get().getInventoryCitizen();
@@ -153,7 +153,7 @@ public final class Supplier {
             targetLabel = Component.literal(targetName);
         } else {
             if (hut.getTileEntity() == null) {
-                report.add(Component.literal("[見送り] " + label + " : 建物のチェストが取れない"));
+                report.add(Component.literal("[見送り] ").append(label).append(" : 建物のチェストが取れない"));
                 return false;
             }
             targetName = hut.getBuildingDisplayName();
@@ -176,9 +176,9 @@ public final class Supplier {
                                     frequency, colony.getWorld(), candidate, (int) (want - stored));
                     if (made > 0) {
                         report.add(
-                                Component.literal(
-                                        "[クラフト] " + candidate.getHoverName().getString()
-                                                + " ×" + made + " を QIO の材料から作った"));
+                                Component.literal("[クラフト] ")
+                                        .append(candidate.getHoverName())
+                                        .append(" ×" + made + " を QIO の材料から作った"));
                         stored = frequency.getStored(candidate);
                     }
                 }
@@ -212,19 +212,21 @@ public final class Supplier {
                     candidate.getHoverName().getString(),
                     delivered,
                     targetName,
-                    label);
+                    label.getString());
             if (delivered >= minimum) {
                 // 建物に入れた時点で、MineColonies が自分で依頼を完了にすることがある。
                 // その場合 overruleRequest は例外になるが、アイテムはすでに渡せているので、成功として数える。
                 try {
                     manager.overruleRequest(token, candidate.copyWithCount(delivered));
                 } catch (IllegalArgumentException e) {
-                    LOG.info("依頼はすでに完了していた: {}", label);
+                    LOG.info("依頼はすでに完了していた: {}", label.getString());
                 }
                 report.add(
-                        Component.empty().append(targetLabel).append(" に "
-                                + candidate.getHoverName().getString() + " ×" + delivered
-                                + " を渡した"));
+                        Component.empty()
+                                .append(targetLabel)
+                                .append(" に ")
+                                .append(candidate.getHoverName())
+                                .append(" ×" + delivered + " を渡した"));
                 LOG.info(
                         "supplied {} x{} to {} (colony {})",
                         candidate.getHoverName().getString(),
@@ -235,9 +237,9 @@ public final class Supplier {
             }
         }
         if (!anyStocked) {
-            report.add(Component.literal("[見送り] " + label + " : QIO に在庫がない（または最小数に足りない）"));
+            report.add(Component.literal("[見送り] ").append(label).append(" : QIO に在庫がない（または最小数に足りない）"));
         } else {
-            report.add(Component.literal("[見送り] " + label + " : 取り出せたが、渡せなかった"));
+            report.add(Component.literal("[見送り] ").append(label).append(" : 取り出せたが、渡せなかった"));
         }
         return false;
     }

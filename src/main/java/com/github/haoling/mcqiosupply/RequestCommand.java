@@ -115,16 +115,22 @@ public final class RequestCommand {
                     continue;
                 }
                 total++;
-                StringBuilder items = new StringBuilder();
+                net.minecraft.network.chat.MutableComponent items = Component.empty();
+                boolean firstItem = true;
                 for (ItemStack stack : request.getDisplayStacks()) {
-                    if (items.length() > 0) {
+                    if (!firstItem) {
                         items.append(", ");
                     }
-                    items.append(stack.getHoverName().getString());
+                    firstItem = false;
+                    items.append(stack.getHoverName());
                 }
                 final Component who = request.getRequester().getRequesterDisplayName(manager, request);
-                final String line =
-                        "  " + request.getShortDisplayString().getString() + " [" + items + "] → ";
+                final Component line =
+                        Component.literal("  ")
+                                .append(request.getShortDisplayString())
+                                .append(" [")
+                                .append(items)
+                                .append("] → ");
                 final String diag = Supplier.diagnose(request, freq);
                 final net.minecraft.ChatFormatting color =
                         diag.contains("QIO にある")
