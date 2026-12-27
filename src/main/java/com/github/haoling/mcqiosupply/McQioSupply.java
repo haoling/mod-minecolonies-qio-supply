@@ -13,7 +13,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public class McQioSupply {
     public static final String MOD_ID = "mcqiosupply";
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(MOD_ID);
+    /** 自動供給が続けて失敗できる回数。超えたら、サーバーを守るため、次の起動まで自動供給を止める。 */
+    private static final int MAX_FAILURES = 3;
+
     private static int ticks = 0;
+    private static int failures = 0;
+    private static boolean disabled = false;
 
     public McQioSupply(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
@@ -23,13 +29,24 @@ public class McQioSupply {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (!Config.AUTO_SUPPLY.get()) {
+        if (disabled || !Config.AUTO_SUPPLY.get()) {
             return;
         }
         if (++ticks < Config.INTERVAL_SECONDS.get() * 20) {
             return;
         }
         ticks = 0;
-        Supplier.supplyAll(new ArrayList<>(), true);
+        // 自動供給の失敗で、サーバー全体が落ちないようにする（MineColonies の版が違うと NoSuchMethodError になりうる）。
+        try {
+            Supplier.supplyAll(new ArrayList<>(), true);
+            failures = 0;
+        } catch (Throwable t) {
+            failures++;
+            LOG.error("自動供給に失敗した（{} / {} 回目）", failures, MAX_FAILURES, t);
+            if (failures >= MAX_FAILURES) {
+                disabled = true;
+                LOG.error("自動供給を、次にサーバーを起動するまで止める");
+            }
+        }
     }
 }

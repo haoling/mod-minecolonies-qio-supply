@@ -28,11 +28,15 @@ public final class RequestCommand {
         event.getDispatcher()
                 .register(
                         Commands.literal("qiosupply")
-                                .requires(s -> s.hasPermission(2))
+                                // requests は、誰でも実行できる（見るだけ）。supply と frequency は、オペレーターだけ。
                                 .then(Commands.literal("requests").executes(RequestCommand::list))
-                                .then(Commands.literal("supply").executes(RequestCommand::supply))
+                                .then(
+                                        Commands.literal("supply")
+                                                .requires(s -> s.hasPermission(2))
+                                                .executes(RequestCommand::supply))
                                 .then(
                                         Commands.literal("frequency")
+                                                .requires(s -> s.hasPermission(2))
                                                 .executes(RequestCommand::listFrequencies)
                                                 .then(
                                                         Commands.argument(
