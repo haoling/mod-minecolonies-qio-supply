@@ -163,8 +163,16 @@ public final class Supplier {
         int wanted = deliverable.getCount();
         int minimum = Math.max(1, deliverable.getMinimumCount());
         boolean anyStocked = false;
+        StringBuilder dbg = new StringBuilder();
+        int dbgCount = 0;
         for (ItemStack candidate : request.getDisplayStacks()) {
-            if (candidate.isEmpty() || !deliverable.matches(candidate)) {
+            boolean matched = !candidate.isEmpty() && deliverable.matches(candidate);
+            if (dbgCount++ < 4) {
+                dbg.append(dbg.length() == 0 ? "" : ", ")
+                        .append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(candidate.getItem()))
+                        .append(matched ? "=" + frequency.getStored(candidate) : "=不一致");
+            }
+            if (!matched) {
                 continue;
             }
             long stored = frequency.getStored(candidate);
@@ -237,7 +245,7 @@ public final class Supplier {
             }
         }
         if (!anyStocked) {
-            report.add(Component.literal("[見送り] ").append(label).append(" : QIO に在庫がない（または最小数に足りない）"));
+            report.add(Component.literal("[見送り] ").append(label).append(" : QIO に在庫がない（または最小数に足りない）［候補: " + dbg + "、最小 " + minimum + "］"));
         } else {
             report.add(Component.literal("[見送り] ").append(label).append(" : 取り出せたが、渡せなかった"));
         }
