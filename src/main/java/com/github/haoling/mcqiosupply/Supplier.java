@@ -107,6 +107,29 @@ public final class Supplier {
                 + (Config.AUTO_CRAFT.get() ? "QIO に無い（材料があれば作る）" : "QIO に無い");
     }
 
+    /** 試す順に並べた候補。道具と防具だけ、設定 toolPolicy の順に並べ替える。 */
+    private static List<ItemStack> candidates(IRequest<?> request) {
+        List<ItemStack> stacks = request.getDisplayStacks();
+        Config.ToolPolicy policy = Config.TOOL_POLICY.get();
+        if (policy == Config.ToolPolicy.LISTED
+                || !(request.getRequest()
+                        instanceof com.minecolonies.api.colony.requestsystem.requestable.Tool tool)) {
+            return stacks;
+        }
+        java.util.Comparator<ItemStack> order =
+                java.util.Comparator.<ItemStack>comparingInt(s -> tool.getEquipmentType().getMiningLevel(s))
+                        .thenComparingInt(ItemStack::getMaxDamage);
+        if (policy == Config.ToolPolicy.BEST) {
+            order = order.reversed();
+        }
+        // 耐久の無いもの（電気で動く道具など）は、作った直後に使えないことがあるので、最後に回す。
+        List<ItemStack> sorted = new java.util.ArrayList<>(stacks);
+        sorted.sort(
+                java.util.Comparator.<ItemStack, Boolean>comparing(s -> !s.isDamageableItem())
+                        .thenComparing(order));
+        return sorted;
+    }
+
     private static boolean supplyOne(
             IColony colony,
             IRequestManager manager,
@@ -160,11 +183,15 @@ public final class Supplier {
         }
 
         int wanted = deliverable.getCount();
+        if (wanted <= 0) {
+            report.add(Component.literal("[見送り] ").append(label).append(" : 依頼の個数が 0 以下（" + wanted + "）"));
+            return false;
+        }
         int minimum = Math.max(1, deliverable.getMinimumCount());
         boolean anyStocked = false;
         StringBuilder dbg = new StringBuilder();
         int dbgCount = 0;
-        for (ItemStack candidate : request.getDisplayStacks()) {
+        for (ItemStack candidate : candidates(request)) {
             boolean matched = !candidate.isEmpty() && deliverable.matches(candidate);
             if (dbgCount++ < 4) {
                 dbg.append(dbg.length() == 0 ? "" : ", ")
